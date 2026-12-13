@@ -175,7 +175,7 @@ Possible next steps are an Urdu BERT-style language model, more varied training 
 
 ## License
 
-No license has been chosen for this project's code yet. The datasets belong to their authors. The bundled IBM Plex Sans and Noto Nastaliq Urdu fonts use the SIL Open Font License; the license texts are in [`static/fonts`](static/fonts).
+This project's code is not released under an open-source license. The datasets belong to their authors. The bundled IBM Plex Sans and Noto Nastaliq Urdu fonts use the SIL Open Font License; the license texts are in [`static/fonts`](static/fonts).
 
 ## Acknowledgements
 
