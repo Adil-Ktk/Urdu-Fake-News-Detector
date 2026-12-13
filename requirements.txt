@@ -1,0 +1,10 @@
+pandas
+openpyxl
+scikit-learn
+matplotlib
+seaborn
+wordcloud
+arabic-reshaper
+python-bidi
+flask
+jupyter

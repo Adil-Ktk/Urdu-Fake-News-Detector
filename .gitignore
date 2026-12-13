@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Secrets
+.env
+.env.*
+
+# Datasets: not ours to redistribute, see "Datasets" in README.md for download links
+data/*
+!data/my_test_samples.csv
+
+# Proposal: contains student names and registration numbers
+Urdu_Fake_News_Proposal.pdf
+
+# Local tools
+.claude/
+.github/modernize/
+.graphifyignore
+graphify-out/
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

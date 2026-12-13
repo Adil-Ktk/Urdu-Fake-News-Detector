@@ -1,0 +1,6 @@
+Model,Ax-to-Grind,Bend the Truth
+Logistic Regression,0.8408,0.6069
+Linear SVM,0.8376,0.5954
+Decision Tree,0.7710,0.5954
+Naive Bayes,0.8251,0.5344
+Random Forest,0.8614,0.4695

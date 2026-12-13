@@ -1,0 +1,6 @@
+Model,Accuracy,Precision,Recall,F1-Score
+Random Forest,0.8869,0.9087,0.8607,0.884
+Logistic Regression,0.8805,0.9017,0.8547,0.8776
+Linear SVM,0.8775,0.8998,0.8502,0.8743
+Decision Tree,0.8454,0.9158,0.7615,0.8316
+Naive Bayes,0.795,0.7926,0.8003,0.7964

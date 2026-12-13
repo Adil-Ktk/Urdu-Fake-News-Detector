@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sach ya Jhoot · Urdu fake news checker</title>
+<meta name="description" content="Check whether an Urdu news article is real or fake with a machine learning model.">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+{% macro empty_state() %}
+  <div class="card empty">
+    <div class="empty-icon" aria-hidden="true">؟</div>
+    <h2>Your verdict will appear here</h2>
+    <p>Paste an Urdu article, then press <kbd>Enter</kbd> or select Check news.</p>
+  </div>
+{% endmacro %}
+
+<header class="hero">
+  <div class="calligraphy" aria-hidden="true" lang="ur">
+    <span class="c1">خبر</span><span class="c2">سچ</span><span class="c3">جھوٹ</span><span class="c4">حقیقت</span>
+  </div>
+
+  <nav class="nav">
+    <a class="brand" href="/">
+      <span class="ur" lang="ur" dir="rtl">سچ یا جھوٹ</span>
+      <span class="en">Urdu news checker</span>
+    </a>
+    <div class="links">
+      <a href="#checker">Checker</a>
+      <a href="#how">How it works</a>
+      <a href="#model">The model</a>
+    </div>
+  </nav>
+
+  <div class="hero-body">
+    <h1>Is this Urdu news real or fake?</h1>
+    <p class="lede">Paste a news article in Urdu. A machine learning model trained on thousands of real and fake Urdu articles reads its wording and gives you a verdict in seconds.</p>
+    <dl class="stats">
+      <div><dt>Articles studied</dt><dd>{{ '{:,}'.format(n_train + n_test) }}</dd></div>
+      <div><dt>Models compared</dt><dd>5</dd></div>
+      <div><dt>Test accuracy</dt><dd>{{ accuracy }}%</dd></div>
+    </dl>
+  </div>
+</header>
+
+<main>
+  <section class="desk" id="checker" aria-label="News checker">
+    <form class="sheet" method="post" id="checkForm">
+      <div class="sheet-head">
+        <label for="news">News article</label>
+        <span class="counter" id="counter" aria-live="polite">0 words</span>
+      </div>
+      <div class="field">
+        <textarea id="news" name="news" lang="ur" dir="rtl" required placeholder="یہاں خبر لکھیں یا پیسٹ کریں…">{{ text }}</textarea>
+        <div class="scanline" aria-hidden="true"></div>
+      </div>
+      <div class="toolbar">
+        <button type="submit" class="btn btn-primary" id="checkBtn">
+          <span class="spinner" aria-hidden="true"></span><span class="label">Check news</span>
+        </button>
+        <button type="button" class="btn btn-ghost" data-example="real">Real example</button>
+        <button type="button" class="btn btn-ghost" data-example="fake">Fake example</button>
+        <button type="button" class="btn btn-text" id="clearBtn">Clear</button>
+        <span class="keys"><kbd>Enter</kbd> check · <kbd>Shift</kbd>+<kbd>Enter</kbd> new line</span>
+      </div>
+    </form>
+
+    <aside class="verdict" id="verdict" aria-live="polite"{% if result or error %} data-has-result="1"{% endif %}>
+      {% if result %}
+        {% set unsure = result.confidence < 60 %}
+        {% set tone = 'is-real' if result.real else 'is-fake' %}
+        <div class="card result {{ tone }}{% if unsure %} is-unsure{% endif %}">
+          <div class="stamp-wrap">
+            <div class="stamp">
+              <span class="ur" lang="ur">{{ 'غیر یقینی' if unsure else ('اصلی خبر' if result.real else 'جعلی خبر') }}</span>
+              <span class="en">{{ 'UNSURE' if unsure else ('REAL' if result.real else 'FAKE') }}</span>
+            </div>
+          </div>
+          <div class="meter-label">
+            <span>Model confidence</span>
+            <strong><span class="count" data-value="{{ result.confidence }}">{{ result.confidence }}</span>%</strong>
+          </div>
+          <div class="meter" role="img" aria-label="Confidence {{ result.confidence }} percent">
+            <span style="--w: {{ result.confidence }}%"></span>
+          </div>
+          <p class="explain">
+            {% if unsure %}The wording fits real and fake news about equally{{ ', leaning real' if result.real else ', leaning fake' }}.
+            {% elif result.real %}The wording matches the real news the model was trained on.
+            {% else %}The wording matches patterns the model learned from fake news.{% endif %}
+            This is a prediction from writing style, not a fact-check.
+          </p>
+          {% if unsure %}<p class="note note-warn">The model can't decide on this one. Check it with a trusted source.</p>{% endif %}
+          {% if result.short %}<p class="note">This text is short. Longer articles give more reliable results.</p>{% endif %}
+          {% if flipped %}<p class="note">Your text was pasted with its letters reversed, so it was put back in order before checking.</p>{% endif %}
+        </div>
+      {% elif error %}
+        <div class="card error-card">
+          <div class="empty-icon" aria-hidden="true">!</div>
+          <h2>No Urdu text found</h2>
+          <p role="alert">{{ error }}</p>
+        </div>
+      {% else %}
+        {{ empty_state() }}
+      {% endif %}
+    </aside>
+  </section>
+
+  <section class="section" id="how">
+    <h2 class="section-title">How it works</h2>
+    <ol class="steps">
+      <li>
+        <h3>Clean the text</h3>
+        <p>Removes punctuation, diacritics, digits, source tags and common words such as ہے، کا، میں, leaving the words that carry meaning.</p>
+      </li>
+      <li>
+        <h3>Turn words into numbers</h3>
+        <p>TF-IDF scores the 20,000 most useful Urdu words by how important each one is to this article.</p>
+      </li>
+      <li>
+        <h3>Predict</h3>
+        <p>A {{ model_name }} model weighs those words against patterns learned from {{ '{:,}'.format(n_train) }} labelled articles and returns real or fake with a confidence.</p>
+      </li>
+    </ol>
+  </section>
+
+  <section class="section" id="model">
+    <h2 class="section-title">Five models, one chosen</h2>
+    <p class="section-lede">All five models were tested on {{ '{:,}'.format(n_test) }} articles they had never seen. {{ model_name }} runs this app because it holds up best on both datasets, including the hard one where fakes change only a few facts.</p>
+    <div class="bars">
+      <div class="bar-row bar-head" aria-hidden="true">
+        <span></span><span>All test articles</span><span>Bend the Truth only (hardest)</span>
+      </div>
+      <div role="list">
+        {% for r in results %}
+        <div class="bar-row{% if r.name == model_name %} is-chosen{% endif %}" role="listitem">
+          <span class="bar-name">{{ r.name }}{% if r.name == model_name %} <em>in use</em>{% endif %}</span>
+          {% for label, score in [('All test articles', r.acc), ('Bend the Truth only', r.hard)] %}
+          <span class="bar-cell">
+            <span class="bar-label">{{ label }}</span>
+            <span class="bar-track"><span class="bar-fill" style="--w: {{ score | round(1) }}%"></span></span>
+            <span class="bar-value">{{ score | round(1) }}%</span>
+          </span>
+          {% endfor %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    <p class="axis-note">Accuracy on test articles. The line on each bar marks 50%, the score of random guessing.</p>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div>
+      <span class="ur" lang="ur" dir="rtl">سچ یا جھوٹ</span>
+      <p>Machine Learning Fundamentals project, COMSATS University Islamabad.</p>
+    </div>
+    <p class="disclaimer">Trained on Urdu news from 15 topics, including politics, health, sports, showbiz, business and technology (Ax-to-Grind Urdu and Bend the Truth datasets). The model judges how an article is written; it cannot check whether events really happened. Always confirm important news with a trusted source.</p>
+  </div>
+</footer>
+
+<template id="emptyTpl">{{ empty_state() }}</template>
+<script id="examples" type="application/json">{{ examples | tojson }}</script>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
